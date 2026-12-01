@@ -7,7 +7,7 @@ and it shrinks back to the words that were there.
 
 **[Try the live demo →](https://scalyxapp-jpg.github.io/stretchtext-anywhere/)**
 
-In 1967 Ted Nelson described *stretchtext*: writing that opens where the reader
+In 1967 Ted Nelson described _stretchtext_: writing that opens where the reader
 wants more and closes where they already know. Writing every level by hand was
 too expensive, so it never caught on. Generated text makes the extra levels
 cheap enough to ask for one sentence at a time.
@@ -61,16 +61,27 @@ extension/
   src/content.css     the underline on grown passages
 ```
 
+## Status
+
+**under review** — Maintainer-Approval wird erwartet.
+
+Sign-in and the key live in the extension's background service worker: the
+content script asks the worker for grown text and never sees the key.
+Shrinking restores the original DOM nodes, so links inside a grown passage
+survive.
+
 ## Limits
 
 - One level per segment; stretch the grown text again for another level.
-- The reply replaces the selection as plain text, so inline links inside the
-  selection do not survive a stretch. Collapsing restores the words, not the
-  original markup.
 - Pages that render into canvas, shadow roots, or editor surfaces
   (Google Docs, Gmail, YouTube comments) are excluded.
+- A passage that the page re-renders while the text grows cannot be replaced.
 - Cost is one text completion per stretch, roughly a fraction of a Pollen.
 
 ## License
 
 MIT
+
+## Status
+
+**under review** – Maintainer‑Approval wird erwartet.

@@ -8,6 +8,9 @@
 
 const NS = (globalThis.Stretchtext = globalThis.Stretchtext || {});
 
+// Live nodes, kept out of the DOM so shrinking restores links and other markup.
+const originalNodes = new WeakMap();
+
 NS.MAX_SELECTION = 1200;
 NS.MODEL = "z-ai/glm-5.3-flash";
 
@@ -107,6 +110,7 @@ NS.stretchSelection = (selection, expandedText) => {
 	const span = document.createElement("span");
 	span.className = "stretchtext-segment";
 	span.dataset.stretchOriginal = original;
+	originalNodes.set(span, range.cloneContents());
 	span.textContent = expandedText;
 	span.title = "Click to shrink back";
 	span.setAttribute("role", "button");
@@ -121,6 +125,12 @@ NS.stretchSelection = (selection, expandedText) => {
 /** Put the original words back. */
 NS.collapseSegment = (span) => {
 	if (!span?.isConnected) return;
+	const nodes = originalNodes.get(span);
+	if (nodes) {
+		span.replaceWith(nodes);
+		originalNodes.delete(span);
+		return;
+	}
 	const original = span.dataset.stretchOriginal ?? "";
 	span.replaceWith(document.createTextNode(original));
 };

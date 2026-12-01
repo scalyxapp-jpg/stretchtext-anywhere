@@ -111,18 +111,6 @@
 		);
 	}
 
-	function readKey() {
-		return new Promise((resolve) => {
-			try {
-				chrome.storage.local.get(STORAGE_KEY, (result) => {
-					resolve(result?.[STORAGE_KEY] ?? null);
-				});
-			} catch {
-				resolve(null);
-			}
-		});
-	}
-
 	async function onStretch(event) {
 		event.preventDefault();
 		if (inFlight) return;
@@ -143,24 +131,21 @@
 		const context =
 			block?.innerText?.replace(/\s+/g, " ").trim().slice(0, 1600) ?? "";
 
-		const apiKey = await readKey();
-		if (!apiKey) {
-			toast(
-				"Connect first: open the Stretchtext button in the toolbar and sign in.",
-				{
-					error: true,
-				},
-			);
-			return;
-		}
-
 		const anchorRect = range.getBoundingClientRect();
 		hidePill();
 		inFlight = true;
 		toast("Growing…", { near: { getBoundingClientRect: () => anchorRect } });
 
 		try {
-			const expanded = await NS.requestStretch({ apiKey, phrase, context });
+			// The key stays in the background worker: the page only asks for text.
+			const result = await chrome.runtime.sendMessage({
+				type: "stretch",
+				phrase,
+				context,
+			});
+			if (result?.error) throw new Error(result.error);
+			const expanded = result?.text;
+			if (!expanded) throw new Error("The page could not grow that passage.");
 			// Re-resolve the live range: the page may have re-rendered while we waited.
 			const live = selection?.rangeCount ? selection.getRangeAt(0) : range;
 			const liveText = live.toString().trim();
@@ -250,6 +235,7 @@
 			const segment = event.target.closest?.(".stretchtext-segment");
 			if (!segment) return;
 			event.preventDefault();
+			event.stopPropagation();
 			NS.collapseSegment(segment);
 		},
 		true,
